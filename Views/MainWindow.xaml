@@ -1,0 +1,91 @@
+﻿<Window x:Class="Demo1.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Demo1.Views"
+        mc:Ignorable="d"
+        Title="Магазин обуви" Height="600" Width="800">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="10">
+            <TextBlock x:Name="txtUserName" Text="Пользователь: " FontWeight="Bold"/>
+            <Button Content="Выход" Click="Logout_Click" Margin="10,0,0,0"/>
+        </StackPanel>
+        <TabControl Grid.Row="1" x:Name="tabControl">
+            <TabItem Header="Товары">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel x:Name="panelTools" Grid.Row="0" Orientation="Horizontal" Margin="10" Visibility="Collapsed">
+                        <TextBlock Text="Поиск:" Margin="5"/>
+                        <TextBox x:Name="txtSearch" Width="200" TextChanged="txtSearch_TextChanged"/>
+                        <TextBlock Text="Сортировка по количеству:" Margin="5"/>
+                        <ComboBox x:Name="cmbSort" SelectionChanged="cmbSort_SelectionChanged">
+                            <ComboBoxItem Content="По возрастанию"/>
+                            <ComboBoxItem Content="По убыванию"/>
+                        </ComboBox>
+                        <TextBlock Text="Поставщик:" Margin="5"/>
+                        <ComboBox x:Name="cmbSupplier" SelectionChanged="cmbSupplier_SelectionChanged" Width="150"/>
+                    </StackPanel>
+                    <ListView x:Name="lvProducts" Grid.Row="1" Margin="10">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Фото" Width="100">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Image Source="{Binding ImagePath}" Stretch="Uniform" Height="50"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="ID" Width="50" DisplayMemberBinding="{Binding Id}"/>
+                                <GridViewColumn Header="Название" Width="150" DisplayMemberBinding="{Binding Name}"/>
+                                <GridViewColumn Header="Описание" Width="200" DisplayMemberBinding="{Binding Description}"/>
+                                <GridViewColumn Header="Категория" Width="100" DisplayMemberBinding="{Binding Category.Name}"/>
+                                <GridViewColumn Header="Производитель" Width="100" DisplayMemberBinding="{Binding Manufacturer.Name}"/>
+                                <GridViewColumn Header="Поставщик" Width="100" DisplayMemberBinding="{Binding Supplier.Name}"/>
+                                <GridViewColumn Header="Цена" Width="80" DisplayMemberBinding="{Binding Price, StringFormat={}{0:C}}"/>
+                                <GridViewColumn Header="Скидка" Width="80" DisplayMemberBinding="{Binding Discount, StringFormat={}{0}%}"/>
+                                <GridViewColumn Header="Количество" Width="80" DisplayMemberBinding="{Binding StockQuantity}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </Grid>
+            </TabItem>
+            <TabItem x:Name="tabOrders" Header="Заказы" Visibility="Collapsed">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel x:Name="panelOrderTools" Orientation="Horizontal" Margin="10" Visibility="Collapsed">
+                        <Button Content="Добавить заказ" Click="AddOrder_Click" Margin="5"/>
+                        <Button Content="Редактировать заказ" Click="EditOrder_Click" Margin="5"/>
+                        <Button Content="Удалить заказ" Click="DeleteOrder_Click" Margin="5"/>
+                    </StackPanel>
+                    <ListView x:Name="lvOrders" Grid.Row="1" Margin="10">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="ID" Width="50" DisplayMemberBinding="{Binding Id}"/>
+                                <GridViewColumn Header="Клиент" Width="200" DisplayMemberBinding="{Binding Customer.FullName}"/>
+                                <GridViewColumn Header="Дата" Width="100" DisplayMemberBinding="{Binding OrderDate, StringFormat=dd.MM.yyyy}"/>
+                                <GridViewColumn Header="Статус" Width="100" DisplayMemberBinding="{Binding Status}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="10" x:Name="panelAdminTools" Visibility="Collapsed">
+            <Button Content="Добавить товар" Click="AddProduct_Click" Margin="5"/>
+            <Button Content="Редактировать товар" Click="EditProduct_Click" Margin="5"/>
+            <Button Content="Удалить товар" Click="DeleteProduct_Click" Margin="5"/>
+        </StackPanel>
+    </Grid>
+</Window>
