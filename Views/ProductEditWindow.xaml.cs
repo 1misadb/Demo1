@@ -10,9 +10,10 @@ namespace Demo1.Views
 {
     public partial class ProductEditWindow : Window
     {
-        private Product _product;
-        private ShoeStoreContext _db;
+        private readonly Product _product;
+        private readonly ShoeStoreContext _db;
         private string _oldImagePath; 
+
         public ProductEditWindow(Product product, ShoeStoreContext db)
         {
             InitializeComponent();
@@ -23,15 +24,19 @@ namespace Demo1.Views
             LoadCombos();
             FillFields();
         }
+
         private void LoadCombos()
         {
             cmbCategory.ItemsSource = _db.Categories.ToList();
             cmbCategory.DisplayMemberPath = "Name";
+
             cmbManufacturer.ItemsSource = _db.Manufacturers.ToList();
             cmbManufacturer.DisplayMemberPath = "Name";
+
             cmbSupplier.ItemsSource = _db.Suppliers.ToList();
             cmbSupplier.DisplayMemberPath = "Name";
         }
+
         private void FillFields()
         {
             if (_product.Id > 0)
@@ -43,116 +48,171 @@ namespace Demo1.Views
             {
                 txtId.Visibility = Visibility.Collapsed;
                 Title = "Добавление товара";
-                _product.ImagePath = "images/picture.png";
+                _product.ImagePath ??= "images/picture.png";
             }
-            txtName.Text = _product.Name;
-            txtDescription.Text = _product.Description;
-            txtPrice.Text = _product.Price.ToString();
-            txtDiscount.Text = _product.Discount.ToString();
+
+            txtName.Text = _product.Name ?? "";
+            txtDescription.Text = _product.Description ?? "";
+            txtPrice.Text = _product.Price.ToString("F2");
+            txtDiscount.Text = _product.Discount.ToString("F1");
             txtQuantity.Text = _product.StockQuantity.ToString();
-            imgProduct.Source = new BitmapImage(new Uri(_product.ImagePath, UriKind.RelativeOrAbsolute));
-            cmbCategory.SelectedItem = _db.Categories.FirstOrDefault(c => c.Id == _product.CategoryId);
-            cmbManufacturer.SelectedItem = _db.Manufacturers.FirstOrDefault(m => m.Id == _product.ManufacturerId);
-            cmbSupplier.SelectedItem = _db.Suppliers.FirstOrDefault(s => s.Id == _product.SupplierId);
-        }
-        private void UploadImage_Click(object sender, RoutedEventArgs e)
-        {
-            OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Filter = "Image files (*.png;*.jpeg)|*.png;*.jpeg";
-            if (openFileDialog.ShowDialog() == true)
-            {
-                try
-                {
-                    var bitmap = new BitmapImage(new Uri(openFileDialog.FileName));
-                    if (bitmap.PixelWidth > 300 || bitmap.PixelHeight > 200)
-                    {
-                        MessageBox.Show("Изображение должно быть не более 300x200 пикселей.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                        return;
-                    }
 
-                    string newPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "images", Path.GetFileName(openFileDialog.FileName));
-                    Directory.CreateDirectory(Path.GetDirectoryName(newPath));
-                    File.Copy(openFileDialog.FileName, newPath, true);
+            ShowImage(_product.ImagePath);
 
-                    _product.ImagePath = newPath;
-                    imgProduct.Source = bitmap;
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Ошибка загрузки изображения: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
+            cmbCategory.SelectedItem = cmbCategory.Items.Cast<Category>()
+                .FirstOrDefault(c => c.Id == _product.CategoryId);
+            cmbManufacturer.SelectedItem = cmbManufacturer.Items.Cast<Manufacturer>()
+                .FirstOrDefault(m => m.Id == _product.ManufacturerId);
+            cmbSupplier.SelectedItem = cmbSupplier.Items.Cast<Supplier>()
+                .FirstOrDefault(s => s.Id == _product.SupplierId);
         }
-        private void Save_Click(object sender, RoutedEventArgs e)
+
+        private void ShowImage(string path)
         {
             try
             {
-                if (string.IsNullOrEmpty(txtName.Text))
+                var uri = new Uri(path, UriKind.RelativeOrAbsolute);
+                imgProduct.Source = new BitmapImage(uri);
+            }
+            catch
+            {
+                imgProduct.Source = new BitmapImage(new Uri("images/picture.png", UriKind.Relative));
+            }
+        }
+
+        private void UploadImage_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Filter = "Изображения|*.jpg;*.jpeg;*.png;*.bmp",
+                Title = "Выберите фото товара"
+            };
+
+            if (dlg.ShowDialog() != true) return;
+
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.UriSource = new Uri(dlg.FileName);
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.EndInit();
+
+                if (bitmap.PixelWidth > 300 || bitmap.PixelHeight > 200)
                 {
-                    MessageBox.Show("Введите название товара.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Фото должно быть не больше 300×200 пикселей!", "Размер изображения",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
-                if (!decimal.TryParse(txtPrice.Text, out decimal price) || price < 0)
+
+                string imagesFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "images");
+                Directory.CreateDirectory(imagesFolder);
+
+                string fileExt = Path.GetExtension(dlg.FileName);
+                string newFileName = $"{Guid.NewGuid()}{fileExt}";
+                string destinationPath = Path.Combine(imagesFolder, newFileName);
+
+                File.Copy(dlg.FileName, destinationPath, true);
+
+                if (!string.IsNullOrEmpty(_oldImagePath) &&
+                    File.Exists(_oldImagePath) &&
+                    !_oldImagePath.EndsWith("picture.png", StringComparison.OrdinalIgnoreCase))
                 {
-                    MessageBox.Show("Цена должна быть положительным числом.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
+                    try { File.Delete(_oldImagePath); } catch { }
                 }
-                if (!decimal.TryParse(txtDiscount.Text, out decimal discount) || discount < 0 || discount > 100)
-                {
-                    MessageBox.Show("Скидка должна быть между 0 и 100.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                if (!int.TryParse(txtQuantity.Text, out int quantity) || quantity < 0)
-                {
-                    MessageBox.Show("Количество должно быть положительным целым числом.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                if (cmbCategory.SelectedItem is not Category category)
-                {
-                    MessageBox.Show("Выберите категорию.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                if (cmbManufacturer.SelectedItem is not Manufacturer manufacturer)
-                {
-                    MessageBox.Show("Выберите производителя.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                if (cmbSupplier.SelectedItem is not Supplier supplier)
-                {
-                    MessageBox.Show("Выберите поставщика.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                _product.Name = txtName.Text;
-                _product.Description = txtDescription.Text;
-                _product.Price = price;
-                _product.Discount = discount;
-                _product.StockQuantity = quantity;
-                _product.CategoryId = category.Id;
-                _product.ManufacturerId = manufacturer.Id;
-                _product.SupplierId = supplier.Id;
+                _oldImagePath = destinationPath;
+                _product.ImagePath = destinationPath;
+
+                imgProduct.Source = bitmap;
+
+                MessageBox.Show("Фото успешно загружено!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка загрузки фото:\n{ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void Save_Click(object sender, RoutedEventArgs e)
+        {
+            // === Валидация ===
+            if (string.IsNullOrWhiteSpace(txtName.Text))
+            {
+                MessageBox.Show("Введите название товара.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!decimal.TryParse(txtPrice.Text, out decimal price) || price < 0)
+            {
+                MessageBox.Show("Введите корректную цену (например: 3499,99).", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!decimal.TryParse(txtDiscount.Text, out decimal discount) || discount < 0 || discount > 100)
+            {
+                MessageBox.Show("Скидка должна быть от 0 до 100.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!int.TryParse(txtQuantity.Text, out int quantity) || quantity < 0)
+            {
+                MessageBox.Show("Количество должно быть целым неотрицательным числом.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (cmbCategory.SelectedItem is not Category cat)
+            {
+                MessageBox.Show("Выберите категорию.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (cmbManufacturer.SelectedItem is not Manufacturer man)
+            {
+                MessageBox.Show("Выберите производителя.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (cmbSupplier.SelectedItem is not Supplier sup)
+            {
+                MessageBox.Show("Выберите поставщика.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            _product.Name = txtName.Text.Trim();
+            _product.Description = txtDescription.Text.Trim();
+            _product.Price = price;
+            _product.Discount = discount;
+            _product.StockQuantity = quantity;
+            _product.CategoryId = cat.Id;
+            _product.ManufacturerId = man.Id;
+            _product.SupplierId = sup.Id;
+
+            try
+            {
                 if (_product.Id == 0)
-                {
-                    _product.Id = _db.Products.Any() ? _db.Products.Max(p => p.Id) + 1 : 1;
-                    _db.Products.Add(_product);
-                }
-                else
-                {
-                    if (_product.ImagePath != _oldImagePath && File.Exists(_oldImagePath) && _oldImagePath != "images/picture.png")
-                    {
-                        File.Delete(_oldImagePath);
-                    }
-                }
+                    _db.Products.Add(_product); 
                 _db.SaveChanges();
+
+                MessageBox.Show("Товар успешно сохранён!", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
                 DialogResult = true;
                 Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка сохранения: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Не удалось сохранить товар:\n{ex.InnerException?.Message ?? ex.Message}",
+                    "Ошибка базы данных", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
+            if (_product.Id == 0 && 
+                !string.IsNullOrEmpty(_oldImagePath) &&
+                File.Exists(_oldImagePath) &&
+                !_oldImagePath.EndsWith("picture.png", StringComparison.OrdinalIgnoreCase))
+            {
+                try { File.Delete(_oldImagePath); } catch { }
+            }
+
             DialogResult = false;
             Close();
         }

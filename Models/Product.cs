@@ -22,6 +22,7 @@ public partial class Product
     public decimal Discount { get; set; }
 
     public int StockQuantity { get; set; }
+    public decimal FinalPrice => Price * (1 - Discount / 100m);
 
     public string ImagePath { get; set; } = null!;
 
